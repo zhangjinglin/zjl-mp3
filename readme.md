@@ -52,3 +52,12 @@
 - Playback order: filename ascending.
 - Controls include previous + progress scrubber.
 - Minimum iOS: 16+.
+
+**Updates: WMA Playback Support**
+- **Supported Audio Formats**: Extended `PlaybackController.supportedAudioExtensions` from `.mp3` / `.m4a` to include `.wma` (`wmav1`, `wmav2`, `wmapro`, `wmalossless`, `wmavoice`; DRM-protected WMA files are not supported).
+- **FFmpeg Integration**: Added a minimal static `Frameworks/FFmpegWMA.xcframework` (iOS device + iOS Simulator `arm64`) containing only ASF demuxing and WMA decoding modules (`libavformat`, `libavcodec`, `libswresample`, `libavutil`).
+- **On-Device Transcoding & Playback**:
+  - Added `WMATranscoder.h` / `WMATranscoder.c` (exposed via `zjl-mp3-Bridging-Header.h`) to decode `.wma` files into temporary 16-bit PCM `.wav` files in `tmp/wma-cache`.
+  - `PlaybackController` performs WMA transcoding asynchronously off the main actor before loading into `AVAudioPlayer`, preserving variable playback speed (`1.0x`–`2.0x`), scrubbing, background/lock-screen controls, resume state, and delete-after-play behavior.
+  - Temporary `.wav` files are automatically cleaned up when switching tracks, stopping, or launching the app.
+- **UI Feedback**: `PlayerView` displays a loading spinner while a `.wma` track is being decoded.
