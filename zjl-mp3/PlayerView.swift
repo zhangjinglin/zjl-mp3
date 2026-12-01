@@ -11,23 +11,28 @@ struct PlayerView: View {
     @ObservedObject var controller: PlaybackController
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Now Playing")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(AppTheme.secondaryText)
                     Text(currentTrackTitle)
-                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .font(.system(size: 17, weight: .black, design: .rounded))
                         .foregroundStyle(AppTheme.primaryText)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 Spacer()
+                if controller.isPreparingTrack {
+                    ProgressView()
+                        .tint(AppTheme.accent)
+                        .padding(.trailing, 4)
+                }
                 Text(formattedRate(controller.playbackRate))
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(Color.black.opacity(0.72))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
                     .background(AppTheme.accent)
                     .clipShape(Capsule())
             }
@@ -50,7 +55,7 @@ struct PlayerView: View {
                 }
             }
 
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 Button {
                     if controller.isPlaying {
                         controller.pause()
@@ -59,8 +64,8 @@ struct PlayerView: View {
                     }
                 } label: {
                     Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 24, weight: .black))
-                        .frame(width: 64, height: 64)
+                        .font(.system(size: 22, weight: .black))
+                        .frame(width: 58, height: 58)
                         .background(AppTheme.accent)
                         .foregroundStyle(Color.black.opacity(0.72))
                         .clipShape(Circle())
@@ -71,8 +76,8 @@ struct PlayerView: View {
                     controller.skipForward(seconds: 30)
                 } label: {
                     Image(systemName: "goforward.30")
-                        .font(.system(size: 24, weight: .bold))
-                        .frame(width: 56, height: 56)
+                        .font(.system(size: 22, weight: .bold))
+                        .frame(width: 50, height: 50)
                         .background(Color.white.opacity(0.07))
                         .foregroundStyle(AppTheme.primaryText)
                         .clipShape(Circle())
@@ -95,17 +100,28 @@ struct PlayerView: View {
                         Image(systemName: "speedometer")
                         Text(formattedRate(controller.playbackRate))
                     }
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(AppTheme.primaryText)
-                    .padding(.horizontal, 16)
-                    .frame(height: 56)
+                    .padding(.horizontal, 12)
+                    .frame(height: 50)
                     .background(Color.white.opacity(0.07))
                     .clipShape(Capsule())
+                }
+
+                Button {
+                    controller.skipToNextAndDeleteCurrent()
+                } label: {
+                    Image(systemName: "forward.end.fill")
+                        .font(.system(size: 20, weight: .bold))
+                        .frame(width: 50, height: 50)
+                        .background(Color.white.opacity(0.07))
+                        .foregroundStyle(AppTheme.primaryText)
+                        .clipShape(Circle())
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(20)
+        .padding(16)
         .background(AppTheme.panelBackground)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var controller = PlaybackController()
     @State private var showPicker = false
 
@@ -16,7 +17,7 @@ struct ContentView: View {
             ZStack {
                 AppTheme.background.ignoresSafeArea()
 
-                VStack(spacing: 18) {
+                VStack(spacing: 12) {
                     headerCard
 
                     if let errorMessage = controller.errorMessage {
@@ -32,8 +33,8 @@ struct ContentView: View {
                     PlayerView(controller: controller)
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 10)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -51,23 +52,26 @@ struct ContentView: View {
             .onAppear {
                 controller.restoreBookmarkIfNeeded()
             }
+            .onChange(of: scenePhase) { _, newValue in
+                controller.handleScenePhaseChange(newValue)
+            }
         }
     }
 }
 
 private extension ContentView {
     var headerCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Folder Queue")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(AppTheme.secondaryText)
 
                     Text(controller.folderDisplayName)
-                        .font(.system(size: 24, weight: .black, design: .rounded))
+                        .font(.system(size: 19, weight: .black, design: .rounded))
                         .foregroundStyle(AppTheme.primaryText)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.middle)
                 }
 
@@ -77,18 +81,20 @@ private extension ContentView {
                     showPicker = true
                 } label: {
                     Label("Pick Folder", systemImage: "folder.badge.gearshape")
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                 }
                 .buttonStyle(AppCapsuleButtonStyle(fill: AppTheme.accent))
             }
 
-            HStack(spacing: 12) {
-                statPill(title: "Tracks", value: "\(controller.playlist.count)")
-                statPill(title: "Speed", value: formattedRate(controller.playbackRate))
-                statPill(title: "Mode", value: "Delete After Play")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    statPill(title: "Tracks", value: "\(controller.playlist.count)")
+                    statPill(title: "Speed", value: formattedRate(controller.playbackRate))
+                    statPill(title: "Mode", value: "Delete After Play")
+                }
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppTheme.cardGradient)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -102,15 +108,15 @@ private extension ContentView {
     func statPill(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title.uppercased())
-                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .font(.system(size: 9, weight: .bold, design: .rounded))
                 .foregroundStyle(AppTheme.secondaryText)
             Text(value)
-                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .foregroundStyle(AppTheme.primaryText)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
         .background(Color.white.opacity(0.08))
         .clipShape(Capsule())
     }
@@ -120,7 +126,7 @@ private extension ContentView {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(AppTheme.warning)
             Text(message)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(AppTheme.primaryText)
             Spacer()
         }
@@ -144,7 +150,7 @@ private extension ContentView {
             Text("Pick a folder to build your queue")
                 .font(.system(size: 24, weight: .black, design: .rounded))
                 .foregroundStyle(AppTheme.primaryText)
-            Text("Every MP3 in that folder will play in order, start at your chosen speed, and delete itself after finishing.")
+            Text("Every MP3 or M4A in that folder will play in order, start at your chosen speed, and delete itself after finishing.")
                 .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(AppTheme.secondaryText)
                 .multilineTextAlignment(.center)
@@ -165,16 +171,16 @@ private extension ContentView {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Playlist")
-                    .font(.system(size: 18, weight: .black, design: .rounded))
+                    .font(.system(size: 17, weight: .black, design: .rounded))
                     .foregroundStyle(AppTheme.primaryText)
                 Spacer()
                 Text("\(controller.playlist.count) tracks")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(AppTheme.secondaryText)
             }
 
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: 8) {
                     ForEach(Array(controller.playlist.enumerated()), id: \.element) { index, url in
                         trackRow(index: index, url: url)
                     }
@@ -183,7 +189,7 @@ private extension ContentView {
             }
             .scrollIndicators(.hidden)
         }
-        .padding(18)
+        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(AppTheme.panelBackground)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -199,37 +205,40 @@ private extension ContentView {
         return Button {
             controller.playItem(at: index)
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .fill(isCurrent ? AppTheme.accent : Color.white.opacity(0.06))
-                        .frame(width: 46, height: 46)
+                        .frame(width: 40, height: 40)
                     Image(systemName: isCurrent ? (controller.isPlaying ? "waveform" : "pause.fill") : "music.note")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(isCurrent ? Color.black.opacity(0.72) : AppTheme.primaryText)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(url.deletingPathExtension().lastPathComponent)
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                    Text(trackDisplayName(for: url))
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
                         .foregroundStyle(AppTheme.primaryText)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(isCurrent ? (controller.isPlaying ? "Now Playing" : "Ready to Resume") : "Tap to play this track")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(isCurrent ? AppTheme.accent : AppTheme.secondaryText)
                 }
 
                 Spacer()
 
                 Text(trackBadge(index: index, isCurrent: isCurrent))
-                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                    .font(.system(size: 10, weight: .heavy, design: .rounded))
                     .foregroundStyle(isCurrent ? Color.black.opacity(0.72) : AppTheme.secondaryText)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
                     .background(isCurrent ? AppTheme.accent : Color.white.opacity(0.06))
                     .clipShape(Capsule())
             }
-            .padding(14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background(isCurrent ? AppTheme.activeRowBackground : Color.white.opacity(0.03))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(
@@ -245,6 +254,12 @@ private extension ContentView {
             return controller.isPlaying ? "LIVE" : "PAUSED"
         }
         return "#\(index + 1)"
+    }
+
+    func trackDisplayName(for url: URL) -> String {
+        url.deletingPathExtension().lastPathComponent
+            .replacingOccurrences(of: "_", with: "_ ")
+            .replacingOccurrences(of: "-", with: "- ")
     }
 
     func formattedRate(_ rate: Float) -> String {
